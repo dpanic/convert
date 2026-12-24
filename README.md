@@ -2,7 +2,6 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/dpanic/convert.svg)](https://pkg.go.dev/github.com/dpanic/convert)
 [![Test](https://github.com/dpanic/convert/actions/workflows/test.yml/badge.svg)](https://github.com/dpanic/convert/actions/workflows/test.yml)
-[![Go Report Card](https://goreportcard.com/badge/github.com/dpanic/convert)](https://goreportcard.com/report/github.com/dpanic/convert)
 
 Turn loosely typed values into the Go type you ask for, and find out exactly which one was wrong.
 
@@ -10,12 +9,16 @@ Turn loosely typed values into the Go type you ask for, and find out exactly whi
 rows := []any{
 	map[string]any{"price": 10},
 	map[string]any{"price": "12.5"},
-	map[string]any{"price": "abc"},
 }
-
 prices, err := convert.Try[[]map[string]float64](rows)
-// convert: [2].price: "abc" is not a number
+// prices: [map[price:10] map[price:12.5]]
+
+rows = append(rows, map[string]any{"price": "abc"})
+prices, err = convert.Try[[]map[string]float64](rows)
+// err: convert: [2].price: "abc" is not a number
 ```
+
+One call replaces the loops and type switches, and the error names the exact element.
 
 Go is strictly typed, and most of the time you should keep it that way. This package is for the edges where the input does not play along: JSON in which a number is sometimes a string, query parameters, spreadsheet cells, YAML, rows scanned into `any`.
 
@@ -30,10 +33,10 @@ Go 1.22 or newer. No dependencies.
 ## Three functions
 
 ```go
-convert.To[int]("42")                   // 42
-convert.To[int]("abc")                  // 0: never fails
-convert.Try[int]("abc")                 // 0, error: "abc" is not a number
-convert.Or(query.Get("page"), 1)        // 1 when page is missing or not a number
+convert.To[int]("42")      // 42
+convert.To[int]("abc")     // 0: never fails
+convert.Try[int]("abc")    // 0, error: "abc" is not a number
+convert.Or("abc", 1)       // 1: your own fallback
 ```
 
 | | A value that does not convert | A fraction into an integer | A number that does not fit |
@@ -41,6 +44,8 @@ convert.Or(query.Get("page"), 1)        // 1 when page is missing or not a numbe
 | `To[T](v)` | zero value, in place | cut off | 0 |
 | `Try[T](v)` | error with its path | error | error |
 | `Or(v, fallback)` | the fallback | the fallback | the fallback |
+
+`Or` fits query parameters: `page := convert.Or(r.URL.Query().Get("page"), 1)`.
 
 `To` keeps the good elements of a list: `[]any{"1", "x", "3"}` becomes `[]int{1, 0, 3}`.
 
@@ -100,3 +105,5 @@ All functions are still here (`ToInt`, `ToSliceOfString`, `ToMapOfStrings` and t
 ## License
 
 [MIT](LICENSE)
+
+If convert saved you a type switch, a star helps others find it.
