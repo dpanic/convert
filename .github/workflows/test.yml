@@ -1,0 +1,33 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        go: ["1.22", stable]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - run: go vet ./...
+      - run: go test -race -count=1 -cover ./...
+      - name: Benchmarks still build and run
+        if: matrix.go == 'stable'
+        run: cd bench && go test -run '^$' -bench . -benchtime 1x .
+      - name: Fuzz
+        if: matrix.go == 'stable'
+        run: |
+          go test -run '^$' -fuzz '^FuzzJSON$' -fuzztime 20s .
+          go test -run '^$' -fuzz '^FuzzIntegerText$' -fuzztime 20s .
